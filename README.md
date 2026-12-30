@@ -1,5 +1,17 @@
 # CakePHP
 
+## Financials local setup
+
+This is a CakePHP 2 application bundled with Webzash. It requires the PHP 5.6 runtime used by this Docker setup; newer PHP releases are not compatible with this CakePHP release.
+
+The included Docker setup provides that runtime:
+
+```sh
+docker compose up --build
+```
+
+Open `http://localhost:8080`. The database configuration uses the bundled SQLite database, so no database server setup is required.
+
 [![Latest Stable Version](https://poser.pugx.org/cakephp/cakephp/v/stable.svg)](https://packagist.org/packages/cakephp/cakephp)
 [![License](https://poser.pugx.org/cakephp/cakephp/license.svg)](https://packagist.org/packages/cakephp/cakephp)
 [![Bake Status](https://secure.travis-ci.org/cakephp/cakephp.png?branch=master)](http://travis-ci.org/cakephp/cakephp)

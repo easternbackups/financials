@@ -1,0 +1,7 @@
+.git
+.github
+/build
+/dist
+/tags
+/app/tmp
+/vendor
