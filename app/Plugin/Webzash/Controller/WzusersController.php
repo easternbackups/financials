@@ -104,6 +104,9 @@ class WzusersController extends WebzashAppController {
 			'order' => array('Wzrole.name' => 'ASC'),
 			'recursive' => -1,
 		));
+		$customRoles = array_diff_key($customRoles, array_flip(array(
+			'admin', 'manager', 'accountant', 'dataentry', 'guest',
+		)));
 		$this->set('customRoles', $customRoles);
 		$accountRoleKeys = array_merge(
 			array('admin', 'manager', 'accountant', 'dataentry', 'guest'),
@@ -254,6 +257,9 @@ class WzusersController extends WebzashAppController {
 			'order' => array('Wzrole.name' => 'ASC'),
 			'recursive' => -1,
 		));
+		$customRoles = array_diff_key($customRoles, array_flip(array(
+			'admin', 'manager', 'accountant', 'dataentry', 'guest',
+		)));
 		$this->set('customRoles', $customRoles);
 		$accountRoleKeys = array_merge(
 			array('admin', 'manager', 'accountant', 'dataentry', 'guest'),

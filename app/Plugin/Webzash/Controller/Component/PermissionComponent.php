@@ -72,6 +72,34 @@ class PermissionComponent extends Component {
 		);
 	}
 
+	public function default_role_permissions()
+	{
+		return array(
+			'admin' => array_keys($this->available_permissions()),
+			'manager' => array(
+				'view accounts chart', 'view entry', 'add entry', 'edit entry', 'delete entry',
+				'print entry', 'email entry', 'download entry', 'search', 'view entrytype',
+				'add entrytype', 'edit entrytype', 'delete entrytype', 'add ledger', 'edit ledger',
+				'delete ledger', 'add group', 'edit group', 'delete group', 'view tag', 'add tag',
+				'edit tag', 'delete tag', 'access reports', 'view log', 'clear log',
+				'change account settings', 'cf account', 'backup account',
+			),
+			'accountant' => array(
+				'view accounts chart', 'view entry', 'add entry', 'edit entry', 'delete entry',
+				'print entry', 'email entry', 'download entry', 'search', 'add ledger', 'edit ledger',
+				'delete ledger', 'add group', 'edit group', 'delete group', 'view tag', 'add tag',
+				'edit tag', 'delete tag', 'access reports',
+			),
+			'dataentry' => array(
+				'view accounts chart', 'view entry', 'add entry', 'edit entry', 'print entry',
+				'email entry', 'download entry', 'search', 'add ledger', 'edit ledger',
+			),
+			'guest' => array(
+				'view accounts chart', 'view entry', 'print entry', 'email entry', 'download entry',
+			),
+		);
+	}
+
 /**
  * Check if a role is allow a particular action
  *
@@ -81,125 +109,30 @@ class PermissionComponent extends Component {
 	{
 		$account_role = $this->Session->read('ActiveAccount.account_role');
 
-		$permissions['manager'] = array(
-			'view accounts chart',
-
-			'view entry',
-			'add entry',
-			'edit entry',
-			'delete entry',
-			'print entry',
-			'email entry',
-			'download entry',
-
-			'search',
-
-			'view entrytype',
-			'add entrytype',
-			'edit entrytype',
-			'delete entrytype',
-
-			'add ledger',
-			'edit ledger',
-			'delete ledger',
-
-			'add group',
-			'edit group',
-			'delete group',
-
-			'view tag',
-			'add tag',
-			'edit tag',
-			'delete tag',
-
-			'access reports',
-
-			'view log',
-			'clear log',
-
-			'change account settings',
-			'cf account',
-			'backup account',
-		);
-		$permissions['accountant'] = array(
-			'view accounts chart',
-
-			'view entry',
-			'add entry',
-			'edit entry',
-			'delete entry',
-			'print entry',
-			'email entry',
-			'download entry',
-
-			'search',
-
-			'add ledger',
-			'edit ledger',
-			'delete ledger',
-
-			'add group',
-			'edit group',
-			'delete group',
-
-			'view tag',
-			'add tag',
-			'edit tag',
-			'delete tag',
-
-			'access reports',
-		);
-		$permissions['dataentry'] = array(
-			'view accounts chart',
-
-			'view entry',
-			'add entry',
-			'edit entry',
-			'print entry',
-			'email entry',
-			'download entry',
-
-			'search',
-
-			'add ledger',
-			'edit ledger',
-		);
-		$permissions['guest'] = array(
-			'view accounts chart',
-
-			'view entry',
-			'print entry',
-			'email entry',
-			'download entry',
-		);
-
 		if (!isset($account_role)) {
 			$this->Session->setFlash(__d('webzash', 'Access denied.'), 'danger');
 			return false;
 		}
 
-		/* If user is admin then always allow full access */
-		if ($account_role == 'admin') {
-			return true;
-		}
+		$permissions = $this->default_role_permissions();
+		App::uses('ClassRegistry', 'Utility');
+		$roleModel = ClassRegistry::init('Webzash.Wzrole');
+		$roleModel->useDbConfig = 'wz';
+		$roleRecord = $roleModel->find('first', array(
+			'fields' => array('Wzrole.permissions'),
+			'conditions' => array('Wzrole.role_key' => $account_role),
+			'recursive' => -1,
+		));
 
-		if (!isset($permissions[$account_role])) {
-			App::uses('ClassRegistry', 'Utility');
-			$customRole = ClassRegistry::init('Webzash.Wzrole');
-			$customRole->useDbConfig = 'wz';
-			$roleRecord = $customRole->find('first', array(
-				'fields' => array('Wzrole.permissions'),
-				'conditions' => array('Wzrole.role_key' => $account_role),
-				'recursive' => -1,
+		if ($roleRecord) {
+			$customPermissions = json_decode($roleRecord['Wzrole']['permissions'], true);
+			$available = $this->available_permissions();
+			$permissions[$account_role] = array_values(array_intersect(
+				is_array($customPermissions) ? $customPermissions : array(),
+				array_keys($available)
 			));
-			if ($roleRecord) {
-				$customPermissions = json_decode($roleRecord['Wzrole']['permissions'], true);
-				$available = $this->available_permissions();
-				$permissions[$account_role] = array_values(array_intersect(
-					is_array($customPermissions) ? $customPermissions : array(),
-					array_keys($available)
-				));
-			}
+		} elseif ($account_role == 'admin') {
+			return true;
 		}
 
 		/* If invaid user role then deny access */

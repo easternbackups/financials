@@ -14,11 +14,73 @@ class WzrolesController extends WebzashAppController {
 			array('controller' => 'wzroles', 'action' => 'add', 'title' => __d('webzash', 'Add accounting role')),
 			array('controller' => 'admin', 'action' => 'index', 'title' => __d('webzash', 'Back')),
 		));
-		$this->set('roles', $this->Wzrole->find('all', array(
+		$roles = $this->Wzrole->find('all', array(
 			'order' => array('Wzrole.name' => 'ASC'),
 			'recursive' => -1,
-		)));
+		));
+		$roleRecords = array();
+		foreach ($roles as $role) {
+			$roleRecords[$role['Wzrole']['role_key']] = $role;
+		}
+		$builtInRoles = $this->built_in_roles();
+		$customRoles = array();
+		foreach ($roles as $role) {
+			if (!isset($builtInRoles[$role['Wzrole']['role_key']])) {
+				$customRoles[] = $role;
+			}
+		}
+		$this->set('builtInRoles', $builtInRoles);
+		$this->set('defaultRolePermissions', $this->Permission->default_role_permissions());
+		$this->set('roleRecords', $roleRecords);
+		$this->set('customRoles', $customRoles);
 		$this->set('permissions', $this->Permission->available_permissions());
+	}
+
+	public function edit_builtin($roleKey = null) {
+		$this->Wzrole->useDbConfig = 'wz';
+		$builtInRoles = $this->built_in_roles();
+		if (!isset($builtInRoles[$roleKey])) {
+			$this->Session->setFlash(__d('webzash', 'Accounting role not found.'), 'danger');
+			return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzroles', 'action' => 'index'));
+		}
+
+		$this->set('title_for_layout', __d('webzash', 'Edit %s role', $builtInRoles[$roleKey]));
+		$this->set('roleName', $builtInRoles[$roleKey]);
+		$this->set('permissions', $this->Permission->available_permissions());
+		$role = $this->Wzrole->find('first', array(
+			'conditions' => array('Wzrole.role_key' => $roleKey),
+			'recursive' => -1,
+		));
+
+		if ($this->request->is('post') || $this->request->is('put')) {
+			$available = $this->Permission->available_permissions();
+			$selected = isset($this->request->data['Wzrole']['permissions']) ?
+				(array)$this->request->data['Wzrole']['permissions'] : array();
+			$selected = array_filter($selected, 'is_string');
+			$selected = array_values(array_intersect($selected, array_keys($available)));
+			$data = array('Wzrole' => array(
+				'role_key' => $roleKey,
+				'name' => 'builtin_role_' . $roleKey,
+				'permissions' => json_encode($selected),
+			));
+			if ($role) {
+				$data['Wzrole']['id'] = $role['Wzrole']['id'];
+				$this->Wzrole->id = $role['Wzrole']['id'];
+			} else {
+				$this->Wzrole->create();
+			}
+
+			if ($this->Wzrole->save($data)) {
+				$this->Session->setFlash(__d('webzash', 'Role permissions updated.'), 'success');
+				return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzroles', 'action' => 'index'));
+			}
+			$this->Session->setFlash(__d('webzash', 'Failed to update role permissions. Please try again.'), 'danger');
+			$this->request->data['Wzrole']['permissions'] = $selected;
+		} else {
+			$this->request->data['Wzrole']['permissions'] = $role ?
+				json_decode($role['Wzrole']['permissions'], true) :
+				$this->Permission->default_role_permissions()[$roleKey];
+		}
 	}
 
 	public function add() {
@@ -39,6 +101,10 @@ class WzrolesController extends WebzashAppController {
 			(array)$this->request->data['Wzrole']['permissions'] : array();
 		$selected = array_filter($selected, 'is_string');
 		$selected = array_values(array_intersect($selected, array_keys($available)));
+		if ($this->is_builtin_name($name)) {
+			$this->Session->setFlash(__d('webzash', 'That name is reserved for an existing role.'), 'danger');
+			return;
+		}
 
 		$this->Wzrole->create();
 		$data = array('Wzrole' => array(
@@ -85,6 +151,10 @@ class WzrolesController extends WebzashAppController {
 					trim($this->request->data['Wzrole']['name']) : '',
 				'permissions' => json_encode($selected),
 			));
+			if ($this->is_builtin_name($data['Wzrole']['name'])) {
+				$this->Session->setFlash(__d('webzash', 'That name is reserved for an existing role.'), 'danger');
+				return;
+			}
 			if ($this->Wzrole->save($data)) {
 				$this->Session->setFlash(__d('webzash', 'Accounting role updated.'), 'success');
 				return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzroles', 'action' => 'index'));
@@ -114,6 +184,11 @@ class WzrolesController extends WebzashAppController {
 		}
 
 		$key = $role['Wzrole']['role_key'];
+		if (isset($this->built_in_roles()[$key])) {
+			$this->Session->setFlash(__d('webzash', 'Existing roles cannot be deleted.'), 'danger');
+			return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzroles', 'action' => 'index'));
+		}
+
 		$assignedUsers = $this->Wzuser->find('count', array(
 			'conditions' => array('Wzuser.role' => $key),
 			'recursive' => -1,
@@ -137,5 +212,25 @@ class WzrolesController extends WebzashAppController {
 
 	public function isAuthorized($user) {
 		return $this->Permission->is_admin_allowed();
+	}
+
+	private function built_in_roles() {
+		return array(
+			'admin' => __d('webzash', 'Administrator'),
+			'manager' => __d('webzash', 'Manager'),
+			'accountant' => __d('webzash', 'Accountant'),
+			'dataentry' => __d('webzash', 'Data entry'),
+			'guest' => __d('webzash', 'Guest'),
+		);
+	}
+
+	private function is_builtin_name($name) {
+		$names = array_merge(
+			array_map('strtolower', array_values($this->built_in_roles())),
+			array_map('strtolower', array_map(function ($roleKey) {
+				return 'builtin_role_' . $roleKey;
+			}, array_keys($this->built_in_roles())))
+		);
+		return in_array(strtolower(trim($name)), $names, true);
 	}
 }

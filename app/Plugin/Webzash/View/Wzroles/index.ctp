@@ -1,6 +1,6 @@
 <?php
 echo '<div><div role="alert" class="alert alert-info">' .
-	__d('webzash', 'Custom roles are accounting-only. Site administrator access is never granted through a custom role.') .
+	__d('webzash', 'Configure permissions for existing roles or create custom roles. Role permissions control accounting actions; administrator access to site settings remains separate.') .
 	'</div></div>';
 ?>
 <table class="stripped">
@@ -9,7 +9,29 @@ echo '<div><div role="alert" class="alert alert-info">' .
 		<th><?php echo __d('webzash', 'Permissions'); ?></th>
 		<th><?php echo __d('webzash', 'Actions'); ?></th>
 	</tr>
-	<?php foreach ($roles as $role) {
+	<?php foreach ($builtInRoles as $roleKey => $roleName) {
+		$role = isset($roleRecords[$roleKey]) ? $roleRecords[$roleKey] : null;
+		$selected = $role ?
+			json_decode($role['Wzrole']['permissions'], true) :
+			$defaultRolePermissions[$roleKey];
+		$labels = array();
+		foreach ((array)$selected as $permission) {
+			if (isset($permissions[$permission])) {
+				$labels[] = $permissions[$permission];
+			}
+		}
+	?>
+	<tr>
+		<td><?php echo h($roleName); ?></td>
+		<td><?php echo h(implode(', ', $labels)); ?></td>
+		<td>
+			<?php
+				echo $this->Html->link(__d('webzash', 'Edit permissions'), array('plugin' => 'webzash', 'controller' => 'wzroles', 'action' => 'edit_builtin', $roleKey));
+			?>
+		</td>
+	</tr>
+	<?php } ?>
+	<?php foreach ($customRoles as $role) {
 		$selected = json_decode($role['Wzrole']['permissions'], true);
 		$labels = array();
 		foreach ((array)$selected as $permission) {
