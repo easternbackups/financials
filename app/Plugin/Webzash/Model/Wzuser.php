@@ -115,7 +115,7 @@ class Wzuser extends WebzashAppModel {
 				'allowEmpty' => false,
 			),
 			'rule2' => array(
-				'rule' => array('inList', array('admin', 'manager', 'accountant', 'dataentry', 'guest')),
+				'rule' => 'isValidRole',
 				'message' => 'Invalid value for role',
 				'required' => true,
 				'allowEmpty' => false,
@@ -192,4 +192,20 @@ class Wzuser extends WebzashAppModel {
 			),
 		),
 	);
+
+	public function isValidRole($check) {
+		$role = reset($check);
+		$builtInRoles = array('admin', 'manager', 'accountant', 'dataentry', 'guest');
+		if (in_array($role, $builtInRoles, true)) {
+			return true;
+		}
+
+		App::uses('ClassRegistry', 'Utility');
+		$roleModel = ClassRegistry::init('Webzash.Wzrole');
+		$roleModel->useDbConfig = $this->useDbConfig;
+		return (bool)$roleModel->find('count', array(
+			'conditions' => array('Wzrole.role_key' => $role),
+			'recursive' => -1,
+		));
+	}
 }
