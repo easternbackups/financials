@@ -63,13 +63,81 @@ class PermissionComponent extends Component {
 			'add tag' => __d('webzash', 'Add tags'),
 			'edit tag' => __d('webzash', 'Edit tags'),
 			'delete tag' => __d('webzash', 'Delete tags'),
-			'access reports' => __d('webzash', 'Access reports'),
+			'access reports' => __d('webzash', 'Legacy: access all reports'),
+			'view balance sheet' => __d('webzash', 'Balance sheet'),
+			'view profit and loss' => __d('webzash', 'Profit and Loss statement'),
+			'view trial balance' => __d('webzash', 'Trial balance'),
+			'view ledger statement' => __d('webzash', 'Ledger statement'),
+			'view ledger entries' => __d('webzash', 'Ledger entries report'),
+			'view reconciliation' => __d('webzash', 'Reconciliation'),
 			'view log' => __d('webzash', 'View logs'),
 			'clear log' => __d('webzash', 'Clear logs'),
 			'change account settings' => __d('webzash', 'Change account settings'),
 			'cf account' => __d('webzash', 'Manage account financial year'),
 			'backup account' => __d('webzash', 'Back up account'),
 		);
+	}
+
+	public function permission_groups()
+	{
+		$available = $this->available_permissions();
+		$groups = array(
+			__d('webzash', 'Accounts') => array('view accounts chart'),
+			__d('webzash', 'Entries') => array(
+				'view entry', 'add entry', 'edit entry', 'delete entry',
+				'print entry', 'email entry', 'download entry',
+			),
+			__d('webzash', 'Ledgers and groups') => array(
+				'add ledger', 'edit ledger', 'delete ledger',
+				'add group', 'edit group', 'delete group',
+			),
+			__d('webzash', 'Entry types and tags') => array(
+				'view entrytype', 'add entrytype', 'edit entrytype', 'delete entrytype',
+				'view tag', 'add tag', 'edit tag', 'delete tag',
+			),
+			__d('webzash', 'Reports') => array(
+				'view balance sheet', 'view profit and loss',
+				'view trial balance', 'view ledger statement', 'view ledger entries',
+				'view reconciliation',
+			),
+			__d('webzash', 'Logs') => array('view log', 'clear log'),
+			__d('webzash', 'Account settings') => array(
+				'change account settings', 'cf account', 'backup account',
+			),
+			__d('webzash', 'Other') => array('search'),
+		);
+		$grouped = array();
+		foreach ($groups as $label => $permissionKeys) {
+			foreach ($permissionKeys as $permissionKey) {
+				if (isset($available[$permissionKey])) {
+					$grouped[$label][$permissionKey] = $available[$permissionKey];
+				}
+			}
+		}
+		return $grouped;
+	}
+
+	public function normalize_permissions($rolePermissions)
+	{
+		$available = $this->available_permissions();
+		$rolePermissions = array_filter(
+			is_array($rolePermissions) ? $rolePermissions : array(),
+			'is_string'
+		);
+		$rolePermissions = array_values(array_intersect(
+			$rolePermissions,
+			array_keys($available)
+		));
+		$reportPermissions = array(
+			'view balance sheet', 'view profit and loss', 'view trial balance',
+			'view ledger statement', 'view ledger entries', 'view reconciliation',
+		);
+		if (in_array('access reports', $rolePermissions, true) &&
+			!array_intersect($reportPermissions, $rolePermissions)) {
+			$rolePermissions = array_merge($rolePermissions, $reportPermissions);
+		}
+		$rolePermissions = array_diff($rolePermissions, array('access reports'));
+		return array_values(array_unique($rolePermissions));
 	}
 
 	public function default_role_permissions()
@@ -81,14 +149,18 @@ class PermissionComponent extends Component {
 				'print entry', 'email entry', 'download entry', 'search', 'view entrytype',
 				'add entrytype', 'edit entrytype', 'delete entrytype', 'add ledger', 'edit ledger',
 				'delete ledger', 'add group', 'edit group', 'delete group', 'view tag', 'add tag',
-				'edit tag', 'delete tag', 'access reports', 'view log', 'clear log',
+				'edit tag', 'delete tag', 'view balance sheet',
+				'view profit and loss', 'view trial balance', 'view ledger statement',
+				'view ledger entries', 'view reconciliation', 'view log', 'clear log',
 				'change account settings', 'cf account', 'backup account',
 			),
 			'accountant' => array(
 				'view accounts chart', 'view entry', 'add entry', 'edit entry', 'delete entry',
 				'print entry', 'email entry', 'download entry', 'search', 'add ledger', 'edit ledger',
 				'delete ledger', 'add group', 'edit group', 'delete group', 'view tag', 'add tag',
-				'edit tag', 'delete tag', 'access reports',
+				'edit tag', 'delete tag', 'view balance sheet',
+				'view profit and loss', 'view trial balance', 'view ledger statement',
+				'view ledger entries', 'view reconciliation',
 			),
 			'dataentry' => array(
 				'view accounts chart', 'view entry', 'add entry', 'edit entry', 'print entry',
@@ -114,6 +186,44 @@ class PermissionComponent extends Component {
 			return false;
 		}
 
+		$permissions = $this->permissions_for_role($account_role);
+		if (!isset($permissions[$account_role])) {
+			$this->Session->setFlash(__d('webzash', 'Access denied.'), 'danger');
+			return false;
+		}
+
+		if (in_array($action_name, $permissions[$account_role], true)) {
+			return true;
+		}
+
+		$this->Session->setFlash(__d('webzash', 'Access denied.'), 'danger');
+		return false;
+	}
+
+	public function has_any_allowed($action_names)
+	{
+		$account_role = $this->Session->read('ActiveAccount.account_role');
+		if (!isset($account_role)) {
+			return false;
+		}
+		$permissions = $this->permissions_for_role($account_role);
+		return isset($permissions[$account_role]) &&
+			(bool)array_intersect($action_names, $permissions[$account_role]);
+	}
+
+	public function allowed_actions($action_names)
+	{
+		$account_role = $this->Session->read('ActiveAccount.account_role');
+		if (!isset($account_role)) {
+			return array();
+		}
+		$permissions = $this->permissions_for_role($account_role);
+		return isset($permissions[$account_role]) ?
+			array_values(array_intersect($action_names, $permissions[$account_role])) : array();
+	}
+
+	private function permissions_for_role($account_role)
+	{
 		$permissions = $this->default_role_permissions();
 		App::uses('ClassRegistry', 'Utility');
 		$roleModel = ClassRegistry::init('Webzash.Wzrole');
@@ -125,29 +235,13 @@ class PermissionComponent extends Component {
 		));
 
 		if ($roleRecord) {
-			$customPermissions = json_decode($roleRecord['Wzrole']['permissions'], true);
-			$available = $this->available_permissions();
-			$permissions[$account_role] = array_values(array_intersect(
-				is_array($customPermissions) ? $customPermissions : array(),
-				array_keys($available)
-			));
+			$permissions[$account_role] = $this->normalize_permissions(
+				json_decode($roleRecord['Wzrole']['permissions'], true)
+			);
 		} elseif ($account_role == 'admin') {
-			return true;
+			$permissions['admin'] = array_keys($this->available_permissions());
 		}
-
-		/* If invaid user role then deny access */
-		if (!isset($permissions[$account_role])) {
-			$this->Session->setFlash(__d('webzash', 'Access denied.'), 'danger');
-			return false;
-		}
-
-		/* Check if the user role is allowed access */
-		if (in_array($action_name, $permissions[$account_role])) {
-			return true;
-		} else {
-			$this->Session->setFlash(__d('webzash', 'Access denied.'), 'danger');
-			return false;
-		}
+		return $permissions;
 	}
 
 /**
