@@ -63,5 +63,15 @@ CREATE TABLE IF NOT EXISTS `wzuseraccounts` (
         PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci AUTO_INCREMENT=1;
 
+CREATE TABLE IF NOT EXISTS `wzroles` (
+        `id` int(11) NOT NULL AUTO_INCREMENT,
+        `role_key` varchar(100) CHARACTER SET utf8 COLLATE utf8_unicode_ci NOT NULL,
+        `name` varchar(100) CHARACTER SET utf8 COLLATE utf8_unicode_ci NOT NULL,
+        `permissions` text CHARACTER SET utf8 COLLATE utf8_unicode_ci NOT NULL,
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `role_key` (`role_key`),
+        UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci AUTO_INCREMENT=1;
+
 INSERT INTO `wzusers` (`id`, `username`, `password`, `fullname`, `email`, `timezone`, `role`, `status`, `verification_key`, `email_verified`, `admin_verified`, `retry_count`, `all_accounts`) VALUES
 (1, 'admin', '', 'Administrator', '', 'UTC', 'admin', 1, '', 1, 1, 0, 1);

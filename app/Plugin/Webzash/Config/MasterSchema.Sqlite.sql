@@ -58,4 +58,11 @@ CREATE TABLE "wzuseraccounts" (
         "role" VARCHAR DEFAULT (null)
 );
 
+CREATE TABLE "wzroles" (
+        "id" INTEGER PRIMARY KEY NOT NULL,
+        "role_key" VARCHAR(100) NOT NULL UNIQUE,
+        "name" VARCHAR(100) NOT NULL UNIQUE,
+        "permissions" TEXT NOT NULL
+);
+
 INSERT INTO "wzusers" (`id`, `username`, `password`, `fullname`, `email`, `timezone`, `role`, `status`, `verification_key`, `email_verified`, `admin_verified`, `retry_count`, `all_accounts`) VALUES ('1','admin','','Administrator', '','UTC','admin','1','','1','1','0','1');

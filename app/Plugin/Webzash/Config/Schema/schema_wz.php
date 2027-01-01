@@ -197,4 +197,24 @@ class WebzashSchema extends CakeSchema {
 		)
 	);
 
+	public $wzroles = array(
+		'id' => array('type' => 'integer', 'null' => false,
+			'unsigned' => true, 'length' => 11, 'key' => 'primary'),
+		'role_key' => array('type' => 'string', 'null' => false,
+			'length' => 100,
+			'collate' => 'utf8_unicode_ci', 'charset' => 'utf8'),
+		'name' => array('type' => 'string', 'null' => false,
+			'length' => 100,
+			'collate' => 'utf8_unicode_ci', 'charset' => 'utf8'),
+		'permissions' => array('type' => 'text', 'null' => false),
+		'indexes' => array(
+			'PRIMARY' => array('column' => 'id', 'unique' => 1),
+			'role_key' => array('column' => 'role_key', 'unique' => 1),
+			'name' => array('column' => 'name', 'unique' => 1),
+		),
+		'tableParameters' => array('charset' => 'utf8',
+			'collate' => 'utf8_unicode_ci', 'engine' => 'InnoDB'
+		)
+	);
+
 }

@@ -29,14 +29,6 @@
 	<div class="col-md-4">
 		<div class="settings-container">
 			<div class="settings-title">
-				<?php echo $this->Html->link(__d('webzash', 'Create account'), array('plugin' => 'webzash', 'controller' => 'wzaccounts', 'action' => 'create')); ?>
-			</div>
-			<div class="settings-desc">
-				<?php echo __d('webzash', 'Create a new account '); ?>
-			</div>
-		</div>
-		<div class="settings-container">
-			<div class="settings-title">
 				<?php echo $this->Html->link(__d('webzash', 'Manage accounts'), array('plugin' => 'webzash', 'controller' => 'wzaccounts', 'action' => 'index')); ?>
 			</div>
 			<div class="settings-desc">
@@ -49,6 +41,14 @@
 			</div>
 			<div class="settings-desc">
 				<?php echo __d('webzash', 'Manage users and permissions'); ?>
+			</div>
+		</div>
+		<div class="settings-container">
+			<div class="settings-title">
+				<?php echo $this->Html->link(__d('webzash', 'Manage accounting roles'), array('plugin' => 'webzash', 'controller' => 'wzroles', 'action' => 'index')); ?>
+			</div>
+			<div class="settings-desc">
+				<?php echo __d('webzash', 'Create custom roles and choose their accounting permissions'); ?>
 			</div>
 		</div>
 		<div class="settings-container">

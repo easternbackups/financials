@@ -83,7 +83,8 @@ class WebzashAppController extends AppController {
 
 		/* Load account setting only if the controller is NOT in admin sections */
 		if ($url_params['controller'] == 'admin' || $url_params['controller'] == 'wzusers' ||
-			$url_params['controller'] == 'wzaccounts' || $url_params['controller'] == 'wzsettings') {
+			$url_params['controller'] == 'wzaccounts' || $url_params['controller'] == 'wzsettings' ||
+			$url_params['controller'] == 'wzroles') {
 			return;
 		}
 

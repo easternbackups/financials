@@ -37,6 +37,41 @@ class PermissionComponent extends Component {
 
 	public $components = array('Session');
 
+	public function available_permissions()
+	{
+		return array(
+			'view accounts chart' => __d('webzash', 'View accounts chart'),
+			'view entry' => __d('webzash', 'View entries'),
+			'add entry' => __d('webzash', 'Add entries'),
+			'edit entry' => __d('webzash', 'Edit entries'),
+			'delete entry' => __d('webzash', 'Delete entries'),
+			'print entry' => __d('webzash', 'Print entries'),
+			'email entry' => __d('webzash', 'Email entries'),
+			'download entry' => __d('webzash', 'Download entries'),
+			'search' => __d('webzash', 'Search'),
+			'view entrytype' => __d('webzash', 'View entry types'),
+			'add entrytype' => __d('webzash', 'Add entry types'),
+			'edit entrytype' => __d('webzash', 'Edit entry types'),
+			'delete entrytype' => __d('webzash', 'Delete entry types'),
+			'add ledger' => __d('webzash', 'Add ledgers'),
+			'edit ledger' => __d('webzash', 'Edit ledgers'),
+			'delete ledger' => __d('webzash', 'Delete ledgers'),
+			'add group' => __d('webzash', 'Add groups'),
+			'edit group' => __d('webzash', 'Edit groups'),
+			'delete group' => __d('webzash', 'Delete groups'),
+			'view tag' => __d('webzash', 'View tags'),
+			'add tag' => __d('webzash', 'Add tags'),
+			'edit tag' => __d('webzash', 'Edit tags'),
+			'delete tag' => __d('webzash', 'Delete tags'),
+			'access reports' => __d('webzash', 'Access reports'),
+			'view log' => __d('webzash', 'View logs'),
+			'clear log' => __d('webzash', 'Clear logs'),
+			'change account settings' => __d('webzash', 'Change account settings'),
+			'cf account' => __d('webzash', 'Manage account financial year'),
+			'backup account' => __d('webzash', 'Back up account'),
+		);
+	}
+
 /**
  * Check if a role is allow a particular action
  *
@@ -146,6 +181,25 @@ class PermissionComponent extends Component {
 		/* If user is admin then always allow full access */
 		if ($account_role == 'admin') {
 			return true;
+		}
+
+		if (!isset($permissions[$account_role])) {
+			App::uses('ClassRegistry', 'Utility');
+			$customRole = ClassRegistry::init('Webzash.Wzrole');
+			$customRole->useDbConfig = 'wz';
+			$roleRecord = $customRole->find('first', array(
+				'fields' => array('Wzrole.permissions'),
+				'conditions' => array('Wzrole.role_key' => $account_role),
+				'recursive' => -1,
+			));
+			if ($roleRecord) {
+				$customPermissions = json_decode($roleRecord['Wzrole']['permissions'], true);
+				$available = $this->available_permissions();
+				$permissions[$account_role] = array_values(array_intersect(
+					is_array($customPermissions) ? $customPermissions : array(),
+					array_keys($available)
+				));
+			}
 		}
 
 		/* If invaid user role then deny access */
