@@ -67,12 +67,7 @@ class WzusersController extends WebzashAppController {
 		);
 
 		$this->set('wzusers', $this->CustomPaginator->paginate('Wzuser'));
-		$roleNames = $this->Generic->wzuser_role_options();
-		$roleNames += $this->Wzrole->find('list', array(
-			'fields' => array('Wzrole.role_key', 'Wzrole.name'),
-			'recursive' => -1,
-		));
-		$this->set('roleNames', $roleNames);
+		$this->set('roleNames', $this->user_role_options());
 
 		return;
 	}
@@ -105,16 +100,7 @@ class WzusersController extends WebzashAppController {
 		));
 		$wzaccounts = array(0 => '(ALL ACCOUNTS)') + $accounts;
 		$this->set('wzaccounts', $wzaccounts);
-		$customRoles = $this->Wzrole->find('list', array(
-			'fields' => array('Wzrole.role_key', 'Wzrole.name'),
-			'order' => array('Wzrole.name' => 'ASC'),
-			'recursive' => -1,
-		));
-		$customRoles = array_diff_key($customRoles, array_flip(array(
-			'admin', 'manager', 'accountant', 'dataentry', 'guest',
-		)));
-		$roleOptions = $this->Generic->wzuser_role_options() + $customRoles;
-		$this->set('roleOptions', $roleOptions);
+		$this->set('roleOptions', $this->user_role_options());
 
 		/* On POST */
 		if ($this->request->is('post')) {
@@ -243,15 +229,7 @@ class WzusersController extends WebzashAppController {
 		));
 		$wzaccounts = array(0 => '(ALL ACCOUNTS)') + $accounts;
 		$this->set('wzaccounts', $wzaccounts);
-		$customRoles = $this->Wzrole->find('list', array(
-			'fields' => array('Wzrole.role_key', 'Wzrole.name'),
-			'order' => array('Wzrole.name' => 'ASC'),
-			'recursive' => -1,
-		));
-		$customRoles = array_diff_key($customRoles, array_flip(array(
-			'admin', 'manager', 'accountant', 'dataentry', 'guest',
-		)));
-		$this->set('roleOptions', $this->Generic->wzuser_role_options() + $customRoles);
+		$this->set('roleOptions', $this->user_role_options());
 
 		/* on POST */
 		if ($this->request->is('post') || $this->request->is('put')) {
@@ -1396,5 +1374,21 @@ class WzusersController extends WebzashAppController {
 		}
 
 		return parent::isAuthorized($user);
+	}
+
+	private function user_role_options() {
+		$roleOptions = array(
+			'admin' => __d('webzash', 'Administrator'),
+			'manager' => __d('webzash', 'Manager'),
+			'accountant' => __d('webzash', 'Accountant'),
+			'dataentry' => __d('webzash', 'Data entry operator'),
+			'guest' => __d('webzash', 'Guest'),
+		);
+		$customRoles = $this->Wzrole->find('list', array(
+			'fields' => array('Wzrole.role_key', 'Wzrole.name'),
+			'order' => array('Wzrole.name' => 'ASC'),
+			'recursive' => -1,
+		));
+		return $roleOptions + $customRoles;
 	}
 }
