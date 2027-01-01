@@ -1,6 +1,6 @@
 # CakePHP
 
-Administrators can configure the accounting permissions for existing roles and create custom roles from **Manage accounting roles**, then assign a different role to each account in **Manage users**. Permissions are grouped by area, and each report has its own permission. The Administrator role's accounting permissions are configurable separately from site-administrator access. Existing SQLite master databases receive the role table automatically when the application starts.
+Administrators can configure the accounting permissions for existing roles and create custom roles from **Manage accounting roles**, then assign one role to each user in **Manage users**. The same role applies across all accounts the user can access. Permissions are grouped by area, and each report has its own permission. The Administrator role's accounting permissions are configurable separately from site-administrator access. Existing SQLite master databases receive the role table automatically when the application starts.
 
 [![Latest Stable Version](https://poser.pugx.org/cakephp/cakephp/v/stable.svg)](https://packagist.org/packages/cakephp/cakephp)
 [![License](https://poser.pugx.org/cakephp/cakephp/license.svg)](https://packagist.org/packages/cakephp/cakephp)
