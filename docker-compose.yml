@@ -1,0 +1,7 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8080:80"
+    volumes:
+      - ./app/Plugin/Webzash/Database:/var/www/html/app/Plugin/Webzash/Database

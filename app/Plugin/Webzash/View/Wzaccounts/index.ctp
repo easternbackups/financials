@@ -28,7 +28,7 @@
 
 <?php
 	echo '<div><div role="alert" class="alert alert-warning">' .
-		__d('webzash', 'Please make sure no user is actively using any account before editing or deleting it.') .
+		__d('webzash', 'Account configuration is read-only. Add, edit, and delete actions are disabled.') .
 		'</div></div>';
 ?>
 
@@ -40,7 +40,7 @@
 		<th><?php echo $this->Paginator->sort('db_host', __d('webzash', 'DB Host')); ?></th>
 		<th><?php echo $this->Paginator->sort('db_port', __d('webzash', 'DB Port')); ?></th>
 		<th><?php echo $this->Paginator->sort('db_prefix', __d('webzash', 'DB Prefix')); ?></th>
-		<th><?php echo __d('webzash', 'Actions'); ?></th>
+		<th><?php echo __d('webzash', 'Status'); ?></th>
 	</tr>
 	<?php foreach ($wzaccounts as $wzaccount) { ?>
 		<tr>
@@ -55,9 +55,7 @@
 				if ($wzaccount['Wzaccount']['id'] == $this->Session->read('ActiveAccount.id')) {
 					echo $this->Form->label('active', __d('webzash', 'Active'));
 				} else {
-					echo $this->Html->link($this->Html->tag('i', '', array('class' => 'glyphicon glyphicon-edit')) . __d('webzash', ' Edit'), array('plugin' => 'webzash', 'controller' => 'wzaccounts', 'action' => 'edit', $wzaccount['Wzaccount']['id']), array('class' => 'no-hover', 'escape' => false));
-					echo $this->Html->tag('span', '', array('class' => 'link-pad'));
-					echo $this->Form->postLink($this->Html->tag('i', '', array('class' => 'glyphicon glyphicon-trash')) . __d('webzash', ' Delete'), array('plugin' => 'webzash', 'controller' => 'wzaccounts', 'action' => 'delete', $wzaccount['Wzaccount']['id']), array('class' => 'no-hover', 'escape' => false, 'confirm' => __d('webzash', 'Are you sure you want to delete the account config ?')));
+					echo '-';
 				}
 				?>
 			</td>

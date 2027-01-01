@@ -53,8 +53,6 @@ class WzaccountsController extends WebzashAppController {
 		$this->Wzaccount->useDbConfig = 'wz';
 
 		$this->set('actionlinks', array(
-			array('controller' => 'wzaccounts', 'action' => 'add', 'title' => __d('webzash', 'Add Account Config')),
-			array('controller' => 'wzaccounts', 'action' => 'create', 'title' => __d('webzash', 'Create Account')),
 			array('controller' => 'admin', 'action' => 'index', 'title' => __d('webzash', 'Back')),
 		));
 
@@ -653,27 +651,15 @@ class WzaccountsController extends WebzashAppController {
 
 	/* Authorization check */
 	public function isAuthorized($user) {
+		if (in_array($this->action, array('create', 'add', 'edit', 'delete'), true)) {
+			return false;
+		}
+
 		if ($this->action === 'index') {
 			return $this->Permission->is_admin_allowed();
 		}
 
-		if ($this->action === 'create') {
-			return $this->Permission->is_admin_allowed();
-		}
-
-		if ($this->action === 'add') {
-			return $this->Permission->is_admin_allowed();
-		}
-
-		if ($this->action === 'edit') {
-			return $this->Permission->is_admin_allowed();
-		}
-
 		if ($this->action === 'update') {
-			return $this->Permission->is_admin_allowed();
-		}
-
-		if ($this->action === 'delete') {
 			return $this->Permission->is_admin_allowed();
 		}
 

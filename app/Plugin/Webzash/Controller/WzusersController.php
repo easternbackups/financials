@@ -38,7 +38,7 @@ App::uses('TPAuth', 'Webzash.Lib');
 class WzusersController extends WebzashAppController {
 
 	public $uses = array('Webzash.Wzuser', 'Webzash.Wzaccount',
-		'Webzash.Wzuseraccount', 'Webzash.Wzsetting');
+		'Webzash.Wzuseraccount', 'Webzash.Wzsetting', 'Webzash.Wzrole');
 
 	var $layout = 'admin';
 
@@ -83,6 +83,7 @@ class WzusersController extends WebzashAppController {
 		$this->Wzaccount->useDbConfig = 'wz';
 		$this->Wzuseraccount->useDbConfig = 'wz';
 		$this->Wzsetting->useDbConfig = 'wz';
+		$this->Wzrole->useDbConfig = 'wz';
 
 		$wzsetting = $this->Wzsetting->findById(1);
 		if (!$wzsetting) {
@@ -91,16 +92,32 @@ class WzusersController extends WebzashAppController {
 		}
 
 		/* Create list of wzaccounts */
-		$wzaccounts = array(0 => '(ALL ACCOUNTS)') + $this->Wzaccount->find('list', array(
+		$roleAccounts = $this->Wzaccount->find('list', array(
 			'fields' => array('Wzaccount.id', 'Wzaccount.label'),
 			'order' => array('Wzaccount.label')
 		));
+		$wzaccounts = array(0 => '(ALL ACCOUNTS)') + $roleAccounts;
 		$this->set('wzaccounts', $wzaccounts);
+		$this->set('roleAccounts', $roleAccounts);
+		$customRoles = $this->Wzrole->find('list', array(
+			'fields' => array('Wzrole.role_key', 'Wzrole.name'),
+			'order' => array('Wzrole.name' => 'ASC'),
+			'recursive' => -1,
+		));
+		$this->set('customRoles', $customRoles);
+		$accountRoleKeys = array_merge(
+			array('admin', 'manager', 'accountant', 'dataentry', 'guest'),
+			array_keys($customRoles)
+		);
 
 		/* On POST */
 		if ($this->request->is('post')) {
 			$this->Wzuser->create();
 			if (!empty($this->request->data)) {
+				$accountRoles = isset($this->request->data['Wzuser']['account_roles']) ?
+					(array)$this->request->data['Wzuser']['account_roles'] : array();
+				unset($this->request->data['Wzuser']['account_roles']);
+
 				/* Unset ID */
 				unset($this->request->data['Wzuser']['id']);
 
@@ -137,22 +154,26 @@ class WzusersController extends WebzashAppController {
 
 				if ($this->Wzuser->save($this->request->data)) {
 
-					/* Save user - accounts association */
-					if ($this->request->data['Wzuser']['all_accounts'] != 1) {
-						if (!empty($this->request->data['Wzuser']['wzaccount_ids'])) {
-							$data = array();
-							foreach ($this->request->data['Wzuser']['wzaccount_ids'] as $row => $wzaccount_id) {
-								if (!$this->Wzaccount->exists($wzaccount_id)) {
-									continue;
-								}
-								$data[] = array('wzuser_id' => $this->Wzuser->id, 'wzaccount_id' => $wzaccount_id, 'role' => '');
-							}
-							if (!$this->Wzuseraccount->saveMany($data)) {
-								$ds->rollback();
-								$this->Session->setFlash(__d('webzash', 'Failed to create user account. Please, try again.'), 'danger');
-								return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzusers', 'action' => 'index'));
-							}
+					/* Save account membership and any per-account custom role overrides. */
+					$selectedAccounts = $this->request->data['Wzuser']['all_accounts'] == 1 ?
+						array_keys($roleAccounts) : $this->request->data['Wzuser']['wzaccount_ids'];
+					$data = array();
+					foreach ($selectedAccounts as $wzaccount_id) {
+						if (!$this->Wzaccount->exists($wzaccount_id)) {
+							continue;
 						}
+						$role = isset($accountRoles[$wzaccount_id]) &&
+							is_string($accountRoles[$wzaccount_id]) &&
+							in_array($accountRoles[$wzaccount_id], $accountRoleKeys, true) ?
+							$accountRoles[$wzaccount_id] : '';
+						if ($this->request->data['Wzuser']['all_accounts'] != 1 || $role !== '') {
+							$data[] = array('wzuser_id' => $this->Wzuser->id, 'wzaccount_id' => $wzaccount_id, 'role' => $role);
+						}
+					}
+					if ($data && !$this->Wzuseraccount->saveMany($data)) {
+						$ds->rollback();
+						$this->Session->setFlash(__d('webzash', 'Failed to create user account. Please, try again.'), 'danger');
+						return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzusers', 'action' => 'index'));
 					}
 
 					/* Sending email */
@@ -173,6 +194,7 @@ class WzusersController extends WebzashAppController {
 					$this->Session->setFlash(__d('webzash', 'User account created.'), 'success');
 					return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzusers', 'action' => 'index'));
 				} else {
+					$this->request->data['Wzuser']['account_roles'] = $accountRoles;
 					$this->request->data['Wzuser']['password'] = $temp_password;
 					$ds->rollback();
 					$this->Session->setFlash(__d('webzash', 'Failed to create user account. Please, try again.'), 'danger');
@@ -200,6 +222,7 @@ class WzusersController extends WebzashAppController {
 		$this->Wzaccount->useDbConfig = 'wz';
 		$this->Wzuseraccount->useDbConfig = 'wz';
 		$this->Wzsetting->useDbConfig = 'wz';
+		$this->Wzrole->useDbConfig = 'wz';
 
 		$wzsetting = $this->Wzsetting->findById(1);
 		if (!$wzsetting) {
@@ -219,14 +242,30 @@ class WzusersController extends WebzashAppController {
 		}
 
 		/* Create list of wzaccounts */
-		$wzaccounts = array(0 => '(ALL ACCOUNTS)') + $this->Wzaccount->find('list', array(
+		$roleAccounts = $this->Wzaccount->find('list', array(
 			'fields' => array('Wzaccount.id', 'Wzaccount.label'),
 			'order' => array('Wzaccount.label')
 		));
+		$wzaccounts = array(0 => '(ALL ACCOUNTS)') + $roleAccounts;
 		$this->set('wzaccounts', $wzaccounts);
+		$this->set('roleAccounts', $roleAccounts);
+		$customRoles = $this->Wzrole->find('list', array(
+			'fields' => array('Wzrole.role_key', 'Wzrole.name'),
+			'order' => array('Wzrole.name' => 'ASC'),
+			'recursive' => -1,
+		));
+		$this->set('customRoles', $customRoles);
+		$accountRoleKeys = array_merge(
+			array('admin', 'manager', 'accountant', 'dataentry', 'guest'),
+			array_keys($customRoles)
+		);
 
 		/* on POST */
 		if ($this->request->is('post') || $this->request->is('put')) {
+			$accountRoles = isset($this->request->data['Wzuser']['account_roles']) ?
+				(array)$this->request->data['Wzuser']['account_roles'] : array();
+			unset($this->request->data['Wzuser']['account_roles']);
+
 			/* Set user id */
 			unset($this->request->data['Wzuser']['id']);
 
@@ -260,28 +299,33 @@ class WzusersController extends WebzashAppController {
 					return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzusers', 'action' => 'index'));
 				}
 
-				/* Save user - accounts association */
-				if ($this->request->data['Wzuser']['all_accounts'] != 1) {
-					if (!empty($this->request->data['Wzuser']['wzaccount_ids'])) {
-						$data = array();
-						foreach ($this->request->data['Wzuser']['wzaccount_ids'] as $row => $wzaccount_id) {
-							if (!$this->Wzaccount->exists($wzaccount_id)) {
-								continue;
-							}
-							$data[] = array('wzuser_id' => $this->Wzuser->id, 'wzaccount_id' => $wzaccount_id, 'role' => '');
-						}
-						if (!$this->Wzuseraccount->saveMany($data)) {
-							$ds->rollback();
-							$this->Session->setFlash(__d('webzash', 'Failed to update user account. Please, try again.'), 'danger');
-							return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzusers', 'action' => 'index'));
-						}
+				/* Save account membership and any per-account custom role overrides. */
+				$selectedAccounts = $this->request->data['Wzuser']['all_accounts'] == 1 ?
+					array_keys($roleAccounts) : $this->request->data['Wzuser']['wzaccount_ids'];
+				$data = array();
+				foreach ($selectedAccounts as $wzaccount_id) {
+					if (!$this->Wzaccount->exists($wzaccount_id)) {
+						continue;
 					}
+					$role = isset($accountRoles[$wzaccount_id]) &&
+						is_string($accountRoles[$wzaccount_id]) &&
+						in_array($accountRoles[$wzaccount_id], $accountRoleKeys, true) ?
+						$accountRoles[$wzaccount_id] : '';
+					if ($this->request->data['Wzuser']['all_accounts'] != 1 || $role !== '') {
+						$data[] = array('wzuser_id' => $this->Wzuser->id, 'wzaccount_id' => $wzaccount_id, 'role' => $role);
+					}
+				}
+				if ($data && !$this->Wzuseraccount->saveMany($data)) {
+					$ds->rollback();
+					$this->Session->setFlash(__d('webzash', 'Failed to update user account. Please, try again.'), 'danger');
+					return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzusers', 'action' => 'index'));
 				}
 
 				$ds->commit();
 				$this->Session->setFlash(__d('webzash', 'User account updated.'), 'success');
 				return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzusers', 'action' => 'index'));
 			} else {
+				$this->request->data['Wzuser']['account_roles'] = $accountRoles;
 				$ds->rollback();
 				$this->Session->setFlash(__d('webzash', 'Failed to update user account. Please, try again.'), 'danger');
 				return;
@@ -292,6 +336,14 @@ class WzusersController extends WebzashAppController {
 			/* Load existing user - account association */
 			if ($wzuser['Wzuser']['all_accounts'] == 1) {
 				$this->request->data['Wzuser']['wzaccount_ids'] = array('0');
+				$accountAssignments = $this->Wzuseraccount->find('list', array(
+					'fields' => array('Wzuseraccount.wzaccount_id', 'Wzuseraccount.role'),
+					'conditions' => array('Wzuseraccount.wzuser_id' => $id),
+					'recursive' => -1,
+				));
+				foreach ($accountAssignments as $accountId => $role) {
+					$this->request->data['Wzuser']['account_roles'][$accountId] = $role;
+				}
 			} else {
 				$rawuseraccounts = $this->Wzuseraccount->find('all',
 					array('conditions' => array('Wzuseraccount.wzuser_id' => $id))
@@ -299,6 +351,8 @@ class WzusersController extends WebzashAppController {
 				$useraccounts = array();
 				foreach ($rawuseraccounts as $row => $useraccount) {
 					$useraccounts[] = $useraccount['Wzuseraccount']['wzaccount_id'];
+					$this->request->data['Wzuser']['account_roles'][$useraccount['Wzuseraccount']['wzaccount_id']] =
+						$useraccount['Wzuseraccount']['role'];
 				}
 				$this->request->data['Wzuser']['wzaccount_ids'] = $useraccounts;
 			}
@@ -1274,6 +1328,7 @@ class WzusersController extends WebzashAppController {
 				/* Read account role */
 				$temp = $this->Wzuseraccount->find('first', array(
 					'conditions' => array(
+						'Wzuseraccount.wzuser_id' => $this->Auth->user('id'),
 						'Wzuseraccount.wzaccount_id' => $this->request->data['Wzuser']['wzaccount_id'],
 					),
 				));
@@ -1305,14 +1360,11 @@ class WzusersController extends WebzashAppController {
 					return $this->redirect(array('plugin' => 'webzash', 'controller' => 'wzusers', 'action' => 'account'));
 				}
 
-				/* Setup account role */
-				$basic_roles = array('admin', 'manager', 'accountant', 'dataentry', 'guest');
-				if (in_array($account_role, $basic_roles)) {
-					$this->Session->write('ActiveAccount.account_role', $account_role);
-				} else {
-					/* Set the account role as per user profile */
-					$this->Session->write('ActiveAccount.account_role', $this->Auth->user('role'));
+				/* Fall back to the user's default role when this account has no override. */
+				if (empty($account_role)) {
+					$account_role = $this->Auth->user('role');
 				}
+				$this->Session->write('ActiveAccount.account_role', $account_role);
 
 				$this->Session->write('ActiveAccount.id', $temp['Wzaccount']['id']);
 				$this->Session->setFlash(__d('webzash', 'Account "%s" activated.', $temp['Wzaccount']['label']), 'success');

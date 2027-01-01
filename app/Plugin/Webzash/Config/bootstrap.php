@@ -359,6 +359,33 @@ function init_account() {
 		return;
 	}
 
+	$masterDb = ConnectionManager::getDataSource('wz');
+	if ($masterDb->config['datasource'] == 'Database/Mysql') {
+		$masterDb->rawQuery("CREATE TABLE IF NOT EXISTS wzroles (
+			id int(11) NOT NULL AUTO_INCREMENT,
+			role_key varchar(100) NOT NULL,
+			name varchar(100) NOT NULL,
+			permissions text NOT NULL,
+			PRIMARY KEY (id),
+			UNIQUE KEY role_key (role_key),
+			UNIQUE KEY name (name)
+		) ENGINE=InnoDB DEFAULT CHARSET=utf8");
+	} else if ($masterDb->config['datasource'] == 'Database/Sqlite') {
+		$masterDb->rawQuery("CREATE TABLE IF NOT EXISTS wzroles (
+			id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+			role_key VARCHAR(100) NOT NULL UNIQUE,
+			name VARCHAR(100) NOT NULL UNIQUE,
+			permissions TEXT NOT NULL
+		)");
+	} else if ($masterDb->config['datasource'] == 'Database/Postgres') {
+		$masterDb->rawQuery("CREATE TABLE IF NOT EXISTS wzroles (
+			id SERIAL PRIMARY KEY,
+			role_key VARCHAR(100) NOT NULL UNIQUE,
+			name VARCHAR(100) NOT NULL UNIQUE,
+			permissions TEXT NOT NULL
+		)");
+	}
+
 	/* Check if account is active */
 	App::uses('CakeSession', 'Model/Datasource');
 
