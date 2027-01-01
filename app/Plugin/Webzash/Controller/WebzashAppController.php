@@ -195,6 +195,14 @@ class WebzashAppController extends AppController {
 		}
 
 		Configure::write('Account.ET', $entrytypes);
+
+		$reportPermissions = array(
+			'view balance sheet', 'view profit and loss', 'view trial balance',
+			'view ledger statement', 'view ledger entries', 'view reconciliation',
+		);
+		$this->set('reportAccess', array_flip(
+			$this->Permission->allowed_actions($reportPermissions)
+		));
 	}
 
 	public function isAuthorized($user) {

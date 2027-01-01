@@ -27,6 +27,7 @@
 ?>
 <div class="row">
 	<div class="col-md-4">
+		<?php if (isset($reportAccess['view balance sheet'])) { ?>
 		<div class="reports-container">
 			<div class="reports-title">
 				<?php echo $this->Html->link(__d('webzash', 'Balance sheet'), array('plugin' => 'webzash', 'controller' => 'reports', 'action' => 'balancesheet')); ?>
@@ -34,6 +35,8 @@
 			<div class="reports-desc">
 			</div>
 		</div>
+		<?php } ?>
+		<?php if (isset($reportAccess['view profit and loss'])) { ?>
 		<div class="reports-container">
 			<div class="reports-title">
 				<?php echo $this->Html->link(__d('webzash', 'Profit and Loss statement'), array('plugin' => 'webzash', 'controller' => 'reports', 'action' => 'profitloss')); ?>
@@ -41,6 +44,8 @@
 			<div class="reports-desc">
 			</div>
 		</div>
+		<?php } ?>
+		<?php if (isset($reportAccess['view trial balance'])) { ?>
 		<div class="reports-container">
 			<div class="reports-title">
 				<?php echo $this->Html->link(__d('webzash', 'Trial balance'), array('plugin' => 'webzash', 'controller' => 'reports', 'action' => 'trialbalance')); ?>
@@ -48,6 +53,8 @@
 			<div class="reports-desc">
 			</div>
 		</div>
+		<?php } ?>
+		<?php if (isset($reportAccess['view ledger statement'])) { ?>
 		<div class="reports-container">
 			<div class="reports-title">
 				<?php echo $this->Html->link(__d('webzash', 'Ledger statement'), array('plugin' => 'webzash', 'controller' => 'reports', 'action' => 'ledgerstatement')); ?>
@@ -55,6 +62,17 @@
 			<div class="reports-desc">
 			</div>
 		</div>
+		<?php } ?>
+		<?php if (isset($reportAccess['view ledger entries'])) { ?>
+		<div class="reports-container">
+			<div class="reports-title">
+				<?php echo $this->Html->link(__d('webzash', 'Ledger entries'), array('plugin' => 'webzash', 'controller' => 'reports', 'action' => 'ledgerentries')); ?>
+			</div>
+			<div class="reports-desc">
+			</div>
+		</div>
+		<?php } ?>
+		<?php if (isset($reportAccess['view reconciliation'])) { ?>
 		<div class="reports-container">
 			<div class="reports-title">
 				<?php echo $this->Html->link(__d('webzash', 'Reconciliation'), array('plugin' => 'webzash', 'controller' => 'reports', 'action' => 'reconciliation')); ?>
@@ -62,5 +80,6 @@
 			<div class="reports-desc">
 			</div>
 		</div>
+		<?php } ?>
 	</div>
 </div>

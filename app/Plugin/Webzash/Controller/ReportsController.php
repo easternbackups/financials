@@ -52,7 +52,17 @@ class ReportsController extends WebzashAppController {
  */
 	public function index() {
 		$this->set('title_for_layout', __d('webzash', 'Reports'));
-
+		$reportPermissions = array(
+			'balancesheet' => 'view balance sheet',
+			'profitloss' => 'view profit and loss',
+			'trialbalance' => 'view trial balance',
+			'ledgerstatement' => 'view ledger statement',
+			'ledgerentries' => 'view ledger entries',
+			'reconciliation' => 'view reconciliation',
+		);
+		$this->set('reportAccess', array_flip(
+			$this->Permission->allowed_actions(array_values($reportPermissions))
+		));
 		return;
 	}
 
@@ -1435,32 +1445,23 @@ class ReportsController extends WebzashAppController {
 
 	/* Authorization check */
 	public function isAuthorized($user) {
+		$reportPermissions = array(
+			'balancesheet' => 'view balance sheet',
+			'profitloss' => 'view profit and loss',
+			'trialbalance' => 'view trial balance',
+			'ledgerstatement' => 'view ledger statement',
+			'ledgerentries' => 'view ledger entries',
+			'reconciliation' => 'view reconciliation',
+		);
+
 		if ($this->action === 'index') {
-			return $this->Permission->is_allowed('access reports');
+			return $this->Permission->has_any_allowed(
+				array_values($reportPermissions)
+			);
 		}
 
-		if ($this->action === 'balancesheet') {
-			return $this->Permission->is_allowed('access reports');
-		}
-
-		if ($this->action === 'profitloss') {
-			return $this->Permission->is_allowed('access reports');
-		}
-
-		if ($this->action === 'trialbalance') {
-			return $this->Permission->is_allowed('access reports');
-		}
-
-		if ($this->action === 'ledgerstatement') {
-			return $this->Permission->is_allowed('access reports');
-		}
-
-		if ($this->action === 'ledgerentries') {
-			return $this->Permission->is_allowed('access reports');
-		}
-
-		if ($this->action === 'reconciliation') {
-			return $this->Permission->is_allowed('access reports');
+		if (isset($reportPermissions[$this->action])) {
+			return $this->Permission->is_allowed($reportPermissions[$this->action]);
 		}
 
 		return parent::isAuthorized($user);
