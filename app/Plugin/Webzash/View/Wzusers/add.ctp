@@ -52,6 +52,19 @@
 			'multiple' => true,
 			'afterInput' => '<span class="help-block">' . __d('webzash', 'Note : Select which accounts a user can access. Selecting "ALL ACCOUNTS" will grant them access to all accounts.') . '</span>',
 		));
+		echo '<h4>' . __d('webzash', 'Per-account accounting roles') . '</h4>';
+		echo '<p>' . __d('webzash', 'Choose an accounting role for each account. Leave it blank to use the user role above.') . '</p>';
+		$roleOptions = array('' => __d('webzash', 'Use user role')) + $this->Generic->wzuser_role_options();
+		foreach ($customRoles as $roleKey => $roleName) {
+			$roleOptions[$roleKey] = $roleName;
+		}
+		foreach ($roleAccounts as $accountId => $accountLabel) {
+			echo $this->Form->input('account_roles.' . $accountId, array(
+				'type' => 'select',
+				'options' => $roleOptions,
+				'label' => $accountLabel,
+			));
+		}
 
 		echo '<div class="form-group">';
 		echo $this->Form->submit(__d('webzash', 'Submit'), array(
