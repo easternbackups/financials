@@ -1,5 +1,7 @@
 # CakePHP
 
+Administrators can create custom accounting roles from **Manage accounting roles**, select the permitted accounting actions, and assign a different role to each account in **Manage users**. Custom roles do not grant site administrator access. Existing SQLite master databases receive the role table automatically when the application starts.
+
 [![Latest Stable Version](https://poser.pugx.org/cakephp/cakephp/v/stable.svg)](https://packagist.org/packages/cakephp/cakephp)
 [![License](https://poser.pugx.org/cakephp/cakephp/license.svg)](https://packagist.org/packages/cakephp/cakephp)
 [![Bake Status](https://secure.travis-ci.org/cakephp/cakephp.png?branch=master)](http://travis-ci.org/cakephp/cakephp)

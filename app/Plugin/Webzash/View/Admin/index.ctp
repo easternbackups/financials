@@ -53,6 +53,14 @@
 		</div>
 		<div class="settings-container">
 			<div class="settings-title">
+				<?php echo $this->Html->link(__d('webzash', 'Manage accounting roles'), array('plugin' => 'webzash', 'controller' => 'wzroles', 'action' => 'index')); ?>
+			</div>
+			<div class="settings-desc">
+				<?php echo __d('webzash', 'Create custom roles and choose their accounting permissions'); ?>
+			</div>
+		</div>
+		<div class="settings-container">
+			<div class="settings-title">
 				<?php echo $this->Html->link(__d('webzash', 'General settings'), array('plugin' => 'webzash', 'controller' => 'wzsettings', 'action' => 'edit')); ?>
 			</div>
 			<div class="settings-desc">
